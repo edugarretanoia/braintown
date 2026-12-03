@@ -1,0 +1,15 @@
+# Mac Intel com Linux: ligar sozinho quando a energia voltar.
+# Testado em Mac mini 2012 (chipset Intel série 7, LPC em 00:1f.0, registro 0xa4).
+# Em outros modelos, CONFIRME o dispositivo (lspci | grep -i lpc) e o registro antes de usar.
+# Depois de instalar: tirar da tomada com o sistema ligado e ver se religa.
+[Unit]
+Description=Ligar sozinho quando a energia voltar (AFTERG3_EN=0)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/setpci -s 00:1f.0 0xa4.b=0:1
+
+[Install]
+WantedBy=multi-user.target

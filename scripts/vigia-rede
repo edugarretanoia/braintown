@@ -1,0 +1,21 @@
+#!/bin/bash
+# Vigia de rede: recupera a placa de rede sozinho e, em último caso, reinicia.
+# Instalar em /usr/local/sbin/vigia-rede (chmod 755) com vigia-rede.service + vigia-rede.timer.
+# Ajuste IF (ip link) e DRIVER (ethtool -i <iface> | grep driver).
+IF=${IF:-eth0}
+DRIVER=${DRIVER:-tg3}
+ST=/run/vigia-rede.falhas
+GW=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
+if { [ -n "$GW" ] && ping -c1 -W3 "$GW" >/dev/null 2>&1; } || ping -c1 -W3 1.1.1.1 >/dev/null 2>&1; then
+  [ -s $ST ] && [ "$(cat $ST)" != 0 ] && logger -t vigia-rede "rede de volta após $(cat $ST) min"
+  echo 0 > $ST; exit 0
+fi
+N=$(( $(cat $ST 2>/dev/null || echo 0) + 1 )); echo $N > $ST
+logger -t vigia-rede "sem rede há $N min (gateway ${GW:-desconhecido})"
+if [ $N -eq 10 ] || [ $N -eq 20 ]; then
+  ip link set $IF down; modprobe -r $DRIVER && sleep 2 && modprobe $DRIVER; sleep 3
+  ip link set $IF up; networkctl reconfigure $IF 2>/dev/null
+elif [ $N -ge 30 ]; then
+  UP=$(awk '{print int($1)}' /proc/uptime)
+  if [ $UP -gt 2700 ]; then logger -t vigia-rede "30 min sem rede: reiniciando"; echo 0 > $ST; systemctl reboot; fi
+fi

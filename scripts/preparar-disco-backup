@@ -1,0 +1,35 @@
+#!/bin/bash
+# Formata o disco de backup. SÓ age no disco com o serial e o tamanho informados.
+# Uso: preparar-disco-backup <SERIAL> <TAMANHO_EM_BYTES> [--sim-apagar]
+#   Sem --sim-apagar, só mostra o alvo. Pegue serial e tamanho com:
+#   lsblk -dbno NAME,MODEL,SERIAL,SIZE,ROTA
+# Depois de formatar, crie as áreas por usuário de sistema (ver USUARIOS abaixo).
+set -euo pipefail
+SERIAL=${1:?informe o serial}; TAMANHO=${2:?informe o tamanho em bytes}
+USUARIOS=${USUARIOS:-"tmbackup:timemachine"}   # pares usuario:pasta separados por espaço
+DEV=$(lsblk -dno NAME,SERIAL | awk -v s="$SERIAL" '$2==s{print "/dev/"$1}')
+[ -n "$DEV" ] || { echo "ABORTADO: disco $SERIAL não encontrado"; exit 1; }
+[ "$(lsblk -dbno SIZE $DEV)" = "$TAMANHO" ] || { echo "ABORTADO: tamanho de $DEV não confere"; exit 1; }
+RAIZ=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
+[ "/dev/$RAIZ" != "$DEV" ] || { echo "ABORTADO: $DEV é o disco do sistema"; exit 1; }
+if lsblk -no MOUNTPOINT $DEV | grep -q .; then echo "ABORTADO: $DEV tem partição montada"; exit 1; fi
+if [ "${3:-}" != "--sim-apagar" ]; then
+  echo "Alvo: $DEV ($(lsblk -dno MODEL $DEV) · serial $SERIAL · $(lsblk -dno SIZE $DEV) · rotacional=$(lsblk -dno ROTA $DEV))"
+  echo "Confira com a pessoa. Para formatar: $0 $SERIAL $TAMANHO --sim-apagar"; exit 0
+fi
+wipefs -a $DEV
+sgdisk --zap-all $DEV >/dev/null
+sgdisk -n 1:0:0 -t 1:8300 -c 1:backup $DEV >/dev/null
+partprobe $DEV; sleep 2
+PART=$(lsblk -lnpo NAME $DEV | sed -n 2p)
+mkfs.ext4 -q -L backup -m 0 "$PART"
+UUID=$(blkid -s UUID -o value "$PART")
+mkdir -p /srv/backup
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /srv/backup ext4 defaults,noatime,nofail,x-systemd.device-timeout=30s 0 2" >> /etc/fstab
+systemctl daemon-reload; mount /srv/backup; chmod 755 /srv/backup
+for par in $USUARIOS; do u=${par%%:*}; d=${par#*:}
+  id "$u" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$u"
+  install -d -o "$u" -g "$u" -m 0700 "/srv/backup/$d"
+done
+[ "$(lsblk -dno ROTA $DEV)" = 1 ] && { hdparm -B 254 $DEV >/dev/null 2>&1 || true; }
+echo "PRONTO: $DEV montado em /srv/backup (UUID $UUID)"; df -h /srv/backup; ls -la /srv/backup

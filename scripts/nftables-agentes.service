@@ -1,0 +1,13 @@
+[Unit]
+Description=Bloqueia o usuario dos agentes de acessar a rede local
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables-agentes.nft
+ExecStop=/usr/sbin/nft delete table inet agentes
+
+[Install]
+WantedBy=multi-user.target

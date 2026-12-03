@@ -1,0 +1,3 @@
+# /etc/udev/rules.d/69-hd-backup-apm.rules — evita estacionamento excessivo do cabeçote (SMART 193)
+# Troque <SERIAL> pelo serial do HD (lsblk -dno SERIAL /dev/sdX).
+ACTION=="add|change", KERNEL=="sd[a-z]", ENV{ID_SERIAL_SHORT}=="<SERIAL>", RUN+="/usr/sbin/hdparm -B 254 /dev/%k"

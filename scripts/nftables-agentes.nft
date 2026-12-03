@@ -1,0 +1,16 @@
+#!/usr/sbin/nft -f
+# O usuário dos agentes (troque "agentes" pelo nome real) não alcança a rede local nem a VPN.
+# Internet continua liberada. Containers rootless desse usuário herdam o bloqueio.
+# Exceções (ex.: IP da VPS para A2A): nft add element inet agentes permitidos4 { 100.x.y.z }
+# Carregar no boot com nftables-agentes.service.
+table inet agentes
+delete table inet agentes
+table inet agentes {
+  set permitidos4 { type ipv4_addr; }
+  chain saida {
+    type filter hook output priority 0; policy accept;
+    meta skuid "agentes" ip daddr @permitidos4 accept
+    meta skuid "agentes" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16 } counter log prefix "agentes-lan " limit rate 6/minute reject
+    meta skuid "agentes" ip6 daddr { fc00::/7, fe80::/10 } counter reject
+  }
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Roda o vigia de rede a cada minuto
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

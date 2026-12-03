@@ -1,0 +1,7 @@
+[Unit]
+Description=Vigia de rede (recarrega o driver e, em último caso, reinicia)
+
+[Service]
+Type=oneshot
+Environment=IF=eth0 DRIVER=tg3
+ExecStart=/usr/local/sbin/vigia-rede

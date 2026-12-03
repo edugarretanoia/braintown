@@ -1,0 +1,12 @@
+# Desliga o turbo (intel_pstate) para reduzir calor. Reverter: systemctl disable --now sem-turbo
+[Unit]
+Description=Turbo desligado para conter a temperatura
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo'
+ExecStop=/bin/sh -c 'echo 0 > /sys/devices/system/cpu/intel_pstate/no_turbo'
+
+[Install]
+WantedBy=multi-user.target
