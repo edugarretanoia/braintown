@@ -27,7 +27,8 @@ Depois veio uma pesquisa ampla, com fontes, para generalizar o conhecimento a qu
   3. **Proteção:** disco de backup verificado, Time Machine via Samba, cópia de uma VPS puxada de casa, 3-2-1 e restauração testada.
   4. **Serviços e operação:** containers, atualizações, monitoramento e alertas no celular.
   5. **Expansão:** mais máquinas, réplicas e agentes.
-- **Diz quando não fazer:** e-mail próprio, serviço público sem mantenedor, fotos sem cópia fora de casa.
+- **Diz quando não fazer:** e-mail próprio, serviço público sem mantenedor, fotos sem cópia fora de casa, espelho de disco tratado como backup.
+- **Escolhe o sistema pelo caso:** Ubuntu ou Debian puros, OpenMediaVault para quem quer NAS com interface gráfica, Proxmox, TrueNAS ou Unraid quando o hardware pede. Inclui os cuidados com caixas USB de várias baias.
 - **Faz contas:** cada watt ligado 24 h custa cerca de R$ 8–9 por ano. Às vezes a máquina velha sai mais cara que uma nova.
 - **Hospeda agentes de IA com segurança:**
   - fichas de hospedagem de Hermes, OpenClaw, n8n, OpenHands, Open WebUI, CLIs do Claude/Codex/Gemini e outros;

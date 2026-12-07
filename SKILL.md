@@ -71,6 +71,7 @@ Nada destrutivo antes de ter evidência. Uma recomendação por vez, com custo e
   - Quanto consome parada?
 - Inventário pela própria pessoa (fotos, etiquetas) ou por SSH no sistema atual.
 - Escolher o sistema pela árvore da referência: primeiro o hardware (pouca RAM, ARM, CPU sem AVX2), depois o objetivo, depois a habilidade de quem mantém. Na dúvida, Ubuntu Server LTS ou Debian estável, sem camadas extras.
+- Quem quer NAS com interface gráfica em máquina modesta: **OpenMediaVault** (a 8 roda sobre Debian 13, só 64 bits). Ele assume a configuração de rede, discos e compartilhamentos: tudo pela interface, nunca misturado com ajustes à mão. Prefira-o a CasaOS e ZimaOS; TrueNAS e Unraid só com vários discos e RAM sobrando.
 
 **Fase 0 · Fundação** (exemplos em Ubuntu; adapte ao sistema escolhido)
 1. **Rede antes de tudo:** cabo no roteador principal (nunca num repetidor que cria outra sub-rede), velocidade conferida com `ethtool` (1000 Mbps; 100 Mbps indica cabo ou conector ruim). Wi-Fi não serve para servidor.
@@ -103,6 +104,12 @@ Nada destrutivo antes de ter evidência. Uma recomendação por vez, com custo e
   - áreas separadas por usuário de sistema (um por origem de backup), com modo 0700;
   - formatação só pelo `scripts/preparar-disco-backup`, que trava por serial, tipo e tamanho e exige `--sim-apagar`;
   - em HD de notebook, `hdparm -B 254` por regra udev, contra estacionamento excessivo do cabeçote.
+- **Caixa USB com várias baias (DAS)**, comum em Mac mini e mini PC:
+  - confirmar que a caixa **religa sozinha** depois de uma queda de energia (muitas exigem apertar o botão), ou o servidor volta sem os discos;
+  - o chip USB pode esconder serial e SMART: testar `smartctl -a -d sat /dev/sdX` e conferir com `lsblk -o NAME,SERIAL` que cada disco tem serial próprio antes de usar o script de formatação;
+  - usar o modo em que cada disco aparece separado (JBOD), nunca o RAID por hardware da caixa; ZFS e RAID por software sobre USB só com caixa de chip conhecido e cabo curto, porque quedas de conexão degradam o conjunto;
+  - discos SAS em caixa USB: só se o manual garantir; SAS usado gasta mais energia e faz mais barulho.
+- **Espelho não é backup.** Um `rsync` noturno para outro disco da mesma máquina ou da mesma caixa replica arquivo apagado e ransomware, e os dois discos dividem fonte, raio e casa. Serve como segunda cópia rápida, nunca como a única proteção: o backup de verdade tem versões (restic, Borg) e uma cópia fora de casa.
 - **Time Machine via Samba:** ver `modelos/smb-timemachine.conf`. Usa `vfs_fruit`, `fruit:time machine = yes` e limite de tamanho, anunciado por Avahi, só na LAN.
   - Não usar `fruit:posix_rename`, removido no Samba 4.22.
   - Conferir `smbd -V`: há relatos de falha no 4.23.4 e no 4.23.5 (bug 15926).
@@ -115,6 +122,7 @@ Nada destrutivo antes de ter evidência. Uma recomendação por vez, com custo e
 **Fase 2 · Serviços e operação**
 - Um serviço por vez, com `estado.md` atualizado. Imagens com versão fixa (de preferência digest), nunca `latest` em algo importante.
 - Atualizações: manuais e com changelog para serviços críticos; o Watchtower original foi arquivado em 2025.
+- **Painéis que enxergam o Docker** (Portainer, Dockge, Homepage com integração): montar `/var/run/docker.sock` num container equivale a dar root na máquina. Só pela VPN, com senha forte, e de preferência sem o socket (Homepage funciona com links simples). Gerenciador de arquivos pela web (File Browser e similares) também só pela VPN.
 - Monitoramento mínimo: disco cheio, SMART, temperatura, backup e servidor fora do ar, com alerta no celular.
 - Tarefas pesadas em timers systemd de madrugada, com `nice`/`ionice` ou slice com limite, para não sufocar o uso leve.
 
@@ -128,6 +136,7 @@ Pontos a pesquisar e confirmar na Fase 0, sem assumir:
   - Wi-Fi Broadcom antigo pode não ter driver: instalar com cabo.
   - Religar após queda pode exigir `setpci` no chipset (ver script; o registro varia por modelo, então confirmar).
   - Ventoinha: ver Fundação, passo 10.
+  - Mac mini 2014: CPU Haswell com AVX2 (o 2012 não tem), mas RAM soldada (4, 8 ou 16 GB, sem upgrade) e só USB 3.0 e Thunderbolt 2 para discos externos; o registro do `setpci` para religar após queda é outro, confirmar.
 - **Intel com chip T2 (2018–2020):** exige kernel com patches (t2linux). O suspend está quebrado desde firmware recente, e o Wi-Fi pode falhar.
 - **Apple Silicon:** Asahi Linux tem suporte oficial até M3 (sem GPU nem sleep); M4 só com macOS. Muitas vezes é melhor manter o macOS e usar como servidor (launchd, OrbStack ou Colima, `pmset`), com FileVault desligado se precisar religar sozinho.
 - **Notebook:**

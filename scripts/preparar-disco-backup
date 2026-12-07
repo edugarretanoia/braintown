@@ -9,6 +9,8 @@ SERIAL=${1:?informe o serial}; TAMANHO=${2:?informe o tamanho em bytes}
 USUARIOS=${USUARIOS:-"tmbackup:timemachine"}   # pares usuario:pasta separados por espaço
 DEV=$(lsblk -dno NAME,SERIAL | awk -v s="$SERIAL" '$2==s{print "/dev/"$1}')
 [ -n "$DEV" ] || { echo "ABORTADO: disco $SERIAL não encontrado"; exit 1; }
+# Caixas USB às vezes mostram o mesmo serial (o do chip) para todos os discos.
+[ "$(printf '%s\n' "$DEV" | wc -l)" -eq 1 ] || { echo "ABORTADO: mais de um disco com o serial $SERIAL ($(echo $DEV)). A caixa USB pode estar escondendo o serial real; formate com o disco ligado sozinho ou direto na máquina."; exit 1; }
 [ "$(lsblk -dbno SIZE $DEV)" = "$TAMANHO" ] || { echo "ABORTADO: tamanho de $DEV não confere"; exit 1; }
 RAIZ=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
 [ "/dev/$RAIZ" != "$DEV" ] || { echo "ABORTADO: $DEV é o disco do sistema"; exit 1; }
